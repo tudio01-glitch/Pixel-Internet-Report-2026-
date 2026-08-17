@@ -28,13 +28,16 @@ export async function loadArt(source) {
   if (cache.has(source)) return cache.get(source);
 
   const job = (async () => {
-    let src = source;
-    const isMarkup = source.trim().startsWith('<');
+    /* The standalone build inlines every asset and publishes the map under this
+       key, so a page with no network still resolves the same paths the
+       multi-file site fetches. Keyed by the path the caller asked for. */
+    let src = globalThis.__ASSETS?.[source] ?? source;
+    const isMarkup = src.trim().startsWith('<');
 
     if (isMarkup) {
-      src = toDataUri(stripDeadPattern(source));
-    } else if (/\.svg($|\?)/i.test(source)) {
-      const text = await fetch(source).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+      src = toDataUri(stripDeadPattern(src));
+    } else if (/^assets\/.*\.svg($|\?)/i.test(src)) {
+      const text = await fetch(src).then((r) => (r.ok ? r.text() : null)).catch(() => null);
       if (text && text.trim().startsWith('<')) src = toDataUri(stripDeadPattern(text));
     }
 
@@ -53,6 +56,13 @@ export async function loadArt(source) {
 }
 
 const toDataUri = (markup) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+
+/**
+ * Resolve an asset path for markup that sets `src` directly rather than going
+ * through `loadArt` — the reduced-motion icon row, the still hero swoosh. Same
+ * map, so the standalone build has no path left that reaches the network.
+ */
+export const assetUrl = (path) => globalThis.__ASSETS?.[path] ?? path;
 
 function stripDeadPattern(markup) {
   if (!markup.includes('<pattern')) return markup;

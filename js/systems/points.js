@@ -14,7 +14,7 @@
  * than two points on stage, so two buffers is the whole cost.
  */
 
-import { loadArt, drawFitted, drawCovering, union } from '../pixel/sampler.js';
+import { loadArt, drawFitted, drawCovering, union, assetUrl } from '../pixel/sampler.js';
 import { pointWaveFront, pointIsNear } from '../engine/scroll-director.js';
 import { compositionFor, moveInto, moveOutOf } from '../engine/beats.js';
 import { clamp01, range, easeOut, lerp } from '../engine/easing.js';
@@ -47,7 +47,7 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
        painted — reduced motion then still gets the point's icons, crisp and
        motionless, instead of bare type. Decorative: the copy carries the point. */
     const icons = f.icons.slice(0, 3)
-      .map((n) => `<img src="assets/icons/${n}.webp" alt="" loading="lazy" width="128" height="128">`)
+      .map((n) => `<img src="${assetUrl(`assets/icons/${n}.webp`)}" alt="" loading="lazy" width="128" height="128">`)
       .join('');
     card.innerHTML = `
       <p class="point-card__category">${f.category}</p>
