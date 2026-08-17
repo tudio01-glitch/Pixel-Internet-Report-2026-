@@ -307,8 +307,8 @@ durations 0.7/0.8/0.9 currently hardcoded in `overlays.js`).
 | `--swoosh-pixels-break-stagger` | 0.75 s | — | `--pixel-settle-stagger` | **Seconds → beat-local progress fraction** |
 | `--swoosh-pixels-spring` | 0.055 | `spring` base 0.055 | `--pixel-settle-spring` | Identical in both sources ✓ |
 | `--swoosh-pixels-friction` | 0.86 | `friction` base 0.86 | `--pixel-settle-friction` | Identical in both sources ✓ |
-| `--swoosh-pixels-repel-radius` | 110 | `reach` base 110 | `--pixel-idle-reach` | Beat-0 idle life only |
-| `--swoosh-pixels-repel-strength` | 3.2 | `force` base 3.2 | `--pixel-idle-force` | Beat-0 idle life only |
+| `--swoosh-pixels-repel-radius` | 110 | `reach` base 110 | **`reach`** | **Kept.** The cursor's field runs wherever the front has already passed — see §6 |
+| `--swoosh-pixels-repel-strength` | 3.2 | `force` base 3.2 | **`force`** | **Kept**, re-based to 26. The unit changed: A integrated it per frame, this is a direct displacement in px |
 | `--swoosh-pixels-bounce` | 0.26 | — | **dropped** | Restitution needs frame integration — unreversible |
 | `--swoosh-pixels-return-speed` | 0.19 | — | **dropped** | Reversal is now *evaluation*, not a recall animation |
 | `--swoosh-pixels-roll-span` / `-floor-arc` / `-floor-inset` | 3 / 58 / 0 | — | **dropped** | Heap stacking is order-dependent accumulation |
@@ -316,7 +316,7 @@ durations 0.7/0.8/0.9 currently hardcoded in `overlays.js`).
 | `--swoosh-pixels-bg` | `#010636` | — | `--bp-navy` | **Exact match** to the existing token ✓ |
 | — | — | `opacity` base 0.85 | `--pixel-field-opacity` | Kept |
 | — | — | `tile`/`radius`/`jitter`/`swell`/`lift` | kept in schema | `swell`/`lift` read displacement — free in the shader |
-| — | — | `field` (repel/attract/swirl/wave/none) | **dropped** | Pointer-driven; the wavefront replaces it |
+| — | — | `field` (attract/swirl/wave/none) | **dropped** | Only `repel` ships; the wavefront chooses *which* cells are loose, the cursor pushes them |
 | `--motion-scalar` | 1 | — | `--motion-scalar` | Kept — 0 under reduced motion |
 
 ### 3.2 Source B → unified
@@ -492,6 +492,26 @@ Five things the build settled that the plan could not:
 5. **Canvas colour reads tokens at paint time.** `ctx.fillStyle` cannot take a `var()`, so
    `sampler.js` resolves `--fg` / `--fg-muted` from the same custom properties the stylesheet
    uses. Only `<meta name="theme-color">` still carries a literal, which HTML gives no way around.
+
+### Revisions after the first look
+
+- **The cursor's field is back, and it is not optional.** The first pass dropped
+  source A′'s `repel` on the reasoning that the wavefront had replaced it. That was
+  the wrong read: the two do different jobs. The front decides *which* cells have come
+  apart; the cursor pushes the ones that already have. It runs in every state where
+  the material is pixelated — hero and content points alike — scaled by each cell's own
+  ramp, so a crisp cell never moves. The per-cell spring is gone with everything else
+  stateful, so the lag lives in the pointer instead: the influence point eases toward
+  the cursor, which buys the same weight for one lerp a frame. The ladder path cannot
+  displace per cell, so there the cursor coarsens the mosaic under it instead — one
+  extra clipped draw, and the material still visibly answers the pointer.
+- **The lattice is finer** — `clamp(3.5px, 0.4vw, 6px)`, down from `clamp(6px, 0.62vw, 10px)`.
+- **Point swooshes carry twice the area**, anchored lower so the card's band stays clear.
+- **A point's front now completes while it is still opaque.** It ran to `|delta| 0.92`
+  while the fade started at `0.5`, so a point was already invisible by the time it
+  finished coming apart — the pixelation existed and was never seen. The front finishes
+  at `0.42` now, which leaves the whole `0.42 → 0.88` stretch to hold fully mosaic and
+  fade out.
 
 Known and deliberate:
 

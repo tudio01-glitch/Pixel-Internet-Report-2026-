@@ -90,11 +90,13 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
     const img = art.get(`assets/swoosh/${f.swoosh}.svg`);
     if (!img) return null;
     const comp = compositionFor(i);
+    // twice the area of the first pass, anchored low so the card's band above
+    // it stays clear — the stroke may bleed off the edges, which is the point
     return drawCovering(ctx, img, {
-      x: w * (0.5 + comp.icons[0] * 0.6) - w * 0.39,
-      y: h * (0.68 + comp.icons[1] * 0.4) - h * 0.20,
-      w: w * 0.78,
-      h: h * 0.40,
+      x: w * (0.5 + comp.icons[0] * 0.6) - w * 0.56,
+      y: h * (0.72 + comp.icons[1] * 0.34) - h * 0.28,
+      w: w * 1.12,
+      h: h * 0.56,
     });
   };
 

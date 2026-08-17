@@ -29,7 +29,9 @@ export function createLadderRenderer(canvas) {
   let dpr = 1;
   let maxPixelSize = 8;
   let band = 0.18;
+  let reach = 150;
   let disposed = false;
+  const pointer = { x: -9, y: -9 };
 
   /** One rung: average down to the cell grid, then blow it back up unsmoothed. */
   function buildStep(layer, cell) {
@@ -116,7 +118,20 @@ export function createLadderRenderer(canvas) {
     setConfig(cfg) {
       maxPixelSize = cfg.maxPixelSize;
       band = cfg.waveBandWidth;
+      reach = cfg.reach;
       ladders.clear();
+    },
+
+    /**
+     * The cursor's field, within what this path can afford. Per-cell
+     * displacement is the one thing the shader buys and the CPU cannot, so the
+     * cursor instead COARSENS the mosaic under it: a disc of the roughest rung
+     * over the normal one. The material still visibly reacts to the pointer,
+     * which is the point of the stage, and it costs one extra clipped draw.
+     */
+    setPointer(x, y) {
+      pointer.x = x;
+      pointer.y = y;
     },
 
     beginFrame() {
@@ -159,6 +174,31 @@ export function createLadderRenderer(canvas) {
           }
         }, at.front, false);
         ctx.drawImage(scratch, 0, 0);
+
+        // the cursor's disc: the roughest rung, clipped to its reach, over the
+        // part of the layer the front has already taken apart
+        if (pointer.x > -1 && reach > 0) {
+          const px = pointer.x * cssW;
+          const py = pointer.y * cssH;
+          sctx.setTransform(1, 0, 0, 1, 0, 0);
+          sctx.globalCompositeOperation = 'source-over';
+          sctx.clearRect(0, 0, scratch.width, scratch.height);
+          sctx.drawImage(entry.steps[STEPS.length - 1], 0, 0);
+          sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          sctx.globalCompositeOperation = 'destination-in';
+          const g = sctx.createRadialGradient(px, py, 0, px, py, reach);
+          g.addColorStop(0, 'rgba(0,0,0,1)');
+          g.addColorStop(0.62, 'rgba(0,0,0,.85)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          sctx.fillStyle = g;
+          sctx.fillRect(0, 0, cssW, cssH);
+          // and only where the front has actually reached
+          sctx.fillStyle = frontMask(at.front, false);
+          sctx.fillRect(0, 0, cssW, cssH);
+          sctx.globalCompositeOperation = 'source-over';
+          sctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(scratch, 0, 0);
+        }
 
         maskInto((c) => c.drawImage(layer.canvas, 0, 0, scratch.width, scratch.height),
           at.front, true);

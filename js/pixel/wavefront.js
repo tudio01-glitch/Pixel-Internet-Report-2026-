@@ -103,4 +103,26 @@ vec2 displaceCell(vec2 cell, float ramp, vec2 travel, float scatter,
                     * sin(t * 6.2831853 * (1.0 + spring * 40.0)) * (1.0 - t);
   return d * ring;
 }
+
+/**
+ * The cursor's field — source A′'s repel, scaled by how far the cell has come
+ * apart. A crisp cell is still part of a picture and does not move; a cell the
+ * front has already reached is a loose object and gets pushed. That is the
+ * whole rule, and it is what makes the effect read as the mosaic being touched
+ * rather than as a lens over the artwork.
+ *
+ * pointer and centre are in stage uv; aspect corrects the falloff so the radius
+ * of influence is a circle on screen rather than an ellipse.
+ */
+vec2 repelFromPointer(vec2 centre, vec2 pointer, float reach, float force,
+                      float aspect, float ramp) {
+  if (reach <= 0.0 || ramp <= 0.0) return vec2(0.0);
+  vec2 away = (centre - pointer) * vec2(aspect, 1.0);
+  float dist = length(away);
+  if (dist >= reach || dist < 1e-5) return vec2(0.0);
+  // squared falloff — a firm push at the centre that runs out well before the
+  // edge, so there is no visible rim where the influence stops
+  float k = 1.0 - dist / reach;
+  return (away / dist) * (k * k) * force * ramp;
+}
 `;

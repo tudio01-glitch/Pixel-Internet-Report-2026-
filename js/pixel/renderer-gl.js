@@ -49,6 +49,9 @@ uniform float u_spring;
 uniform float u_friction;
 uniform float u_swell;
 uniform float u_lift;
+uniform vec2  u_pointer;     // cursor in stage uv; off-stage when idle
+uniform float u_reach;       // radius of influence, in uv-y units
+uniform float u_force;       // push at the centre, in px
 
 ${WAVEFRONT_GLSL}
 ${DISPLACE_GLSL}
@@ -70,6 +73,8 @@ void main() {
 
   vec2 d = displaceCell(cell, ramp, u_dir, u_scatter, u_gravity,
                         u_stagger, u_spring, u_friction) * u_disp;
+  // the cursor pushes whatever the front has already taken apart
+  d += repelFromPointer(centre, u_pointer, u_reach, u_force, u_aspect, ramp);
   vec2 src = centre - d * u_texel;
 
   // a cell displaced off the buffer carries nothing back with it
@@ -144,7 +149,8 @@ export function createGLRenderer(canvas) {
   const u = {};
   for (const name of ['u_tex', 'u_grid', 'u_front', 'u_dir', 'u_disp', 'u_band',
     'u_gutter', 'u_alpha', 'u_aspect', 'u_texel', 'u_scatter', 'u_gravity',
-    'u_stagger', 'u_spring', 'u_friction', 'u_swell', 'u_lift', 'u_rect']) {
+    'u_stagger', 'u_spring', 'u_friction', 'u_swell', 'u_lift', 'u_rect',
+    'u_pointer', 'u_reach', 'u_force']) {
     u[name] = gl.getUniformLocation(program, name);
   }
 
@@ -216,6 +222,16 @@ export function createGLRenderer(canvas) {
       gl.uniform1f(u.u_friction, cfg.friction);
       gl.uniform1f(u.u_swell, cfg.swell);
       gl.uniform1f(u.u_lift, cfg.lift);
+      // reach is authored in px and consumed in uv-y, so it tracks the stage
+      gl.uniform1f(u.u_reach, cfg.reach / Math.max(1, cssH));
+      gl.uniform1f(u.u_force, cfg.force);
+    },
+
+    /** Where the cursor is, in stage uv. Off-stage parks the field. */
+    setPointer(x, y) {
+      if (disposed) return;
+      gl.useProgram(program);
+      gl.uniform2f(u.u_pointer, x, y);
     },
 
     beginFrame() {

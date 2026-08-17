@@ -68,6 +68,27 @@ export function createPixelField(canvas, { config = CANONICAL, forceLadder = fal
     applyConfig();
   }
 
+  /* — the cursor's field —
+       Source A′ ran a spring per cell so the push lagged the pointer and rang
+       as it settled. Cells hold no state now, so the LAG lives in the pointer
+       instead: the influence point eases toward the real cursor, which gives
+       the same weight for one lerp a frame. Leaving the stage parks it far
+       enough away that no cell is in reach, so the field returns to rest with
+       no flag to unset. — */
+  const pointer = { x: -9, y: -9, tx: -9, ty: -9 };
+
+  const onPointerMove = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.tx = (e.clientX - rect.left) / Math.max(1, rect.width);
+    pointer.ty = (e.clientY - rect.top) / Math.max(1, rect.height);
+  };
+  const onPointerLeave = () => { pointer.tx = -9; pointer.ty = -9; };
+
+  // the canvas never takes pointer events, so the listeners go on the window
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  document.addEventListener('pointercancel', onPointerLeave, { passive: true });
+
   resize();
 
   return {
@@ -120,6 +141,13 @@ export function createPixelField(canvas, { config = CANONICAL, forceLadder = fal
      */
     draw(list) {
       if (disposed) return;
+
+      // ease the influence point toward the cursor, then hand it to the renderer
+      const k = pointer.tx < -1 ? 0.22 : 0.16;
+      pointer.x += (pointer.tx - pointer.x) * k;
+      pointer.y += (pointer.ty - pointer.y) * k;
+      renderer.setPointer?.(pointer.x, pointer.y);
+
       renderer.beginFrame();
       for (const item of list) {
         const entry = layers.get(item.name);
@@ -156,6 +184,9 @@ export function createPixelField(canvas, { config = CANONICAL, forceLadder = fal
 
     destroy() {
       disposed = true;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('pointercancel', onPointerLeave);
       layers.clear();
       renderer.destroy();
     },

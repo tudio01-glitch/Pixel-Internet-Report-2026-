@@ -53,7 +53,16 @@ export const VARIANT_SCHEMA = Object.freeze({
   opacity: { min: 0.1, max: 1, base: 0.85, note: 'the field against its ground' },
   maxPixelSize: { min: 2, max: 64, base: 8, unit: 'px', note: 'pixel size at full dissolve — mix(1, this, ease(front))' },
 
-  /* — the wavefront (replaces source A′'s pointer field) — */
+  /* — the cursor's field —
+     Source A′'s `reach` and `force`, restored. The wavefront decides WHICH
+     cells have come apart; the cursor pushes the ones that already have. The
+     unit of `force` changed with the merge: A integrated it as an acceleration
+     per frame, and the field is evaluated rather than accumulated now, so it is
+     a direct displacement in pixels at the cursor's centre. */
+  reach: { min: 20, max: 400, base: 150, unit: 'px', note: 'the cursor\'s radius of influence' },
+  force: { min: 0, max: 120, base: 26, unit: 'px', note: 'push at the cursor\'s centre' },
+
+  /* — the wavefront — */
   waveBandWidth: { min: 0.05, max: 0.6, base: 0.18, note: 'ramp band, as a share of the diagonal' },
   displacementStrength: { min: 0, max: 4, base: 1, note: 'overall scale on the per-cell displacement' },
   scatter: { min: 0, max: 6, base: 2.1, note: 'sideways spread as cells break loose' },

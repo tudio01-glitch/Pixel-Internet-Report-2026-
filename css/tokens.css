@@ -65,8 +65,12 @@
      clamp() to a real length. Unregistered custom properties hand back the
      literal "clamp(...)" string, which parses to NaN and silently pins the
      lattice to its base — the grid then stops scaling with the viewport. */
-  --pixel-cell-size: clamp(6px, 0.62vw, 10px);
-  --pixel-cell-gutter: 1px;
+  --pixel-cell-size: clamp(3.5px, 0.4vw, 6px);
+  --pixel-cell-gutter: 0.7px;
+
+  /* the cursor's own field — source A′'s reach and force, restored */
+  --pixel-pointer-reach: 150px;
+  --pixel-pointer-force: 26px;
   --pixel-alpha-min: 26;
   --pixel-field-opacity: 0.85;
   --pixel-wave-band: 0.18;

@@ -181,7 +181,12 @@ export function heroWaveFront(at, band) {
  * makes a transition one gesture rather than two effects.
  */
 export function pointWaveFront(delta, band) {
-  return range(Math.abs(delta), 0.12, 0.92) * (1 + band);
+  /* The front has to COMPLETE while the point is still fully opaque. It used to
+     run out to 0.92 while the fade started at 0.5, so a point was already
+     invisible by the time it finished coming apart and the pixelation was never
+     actually seen. Finishing by 0.42 leaves the whole 0.42 → 0.88 stretch to
+     hold fully pixelated and fade. */
+  return range(Math.abs(delta), 0.04, 0.42) * (1 + band);
 }
 
 /** Is this point close enough to the stage to be worth drawing at all? */
