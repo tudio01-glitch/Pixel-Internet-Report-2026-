@@ -466,9 +466,40 @@ thresholds on alpha, so hairline strokes would have sampled as a broken lattice.
 
 ---
 
-## 6 · On approval
+## 6 · Built — what shipped, and where it differs from this plan
 
-Build order: `engine/` (loop, director, easing, beats) → `pixel/` (schema, sampler, wavefront,
-displace) → `renderer-gl.js` → `renderer-ladder.js` → `systems/` → `a11y/` → responsive pass →
-QA gates. Copy per `hebrew-positive-microcopy`; no emojis; RTL reading order independent of
-travel direction throughout.
+The page is built and every gate in §4 is asserted by `scripts/qa.mjs` (`npm run qa`), which
+runs the real page in Chromium and reports 21/21.
+
+Five things the build settled that the plan could not:
+
+1. **`displace.js` folded into `wavefront.js`.** With the lattice done in the shader there is no
+   JS per-cell pass to own, so the closed-form displacement lives beside the front it is timed
+   against, as the GLSL both renderers share. `sampler.js` kept its name and its job: art into a
+   layer buffer.
+2. **The lattice token has to be registered.** `--pixel-cell-size: clamp(6px, 0.62vw, 10px)` read
+   back as the literal string `"clamp(…)"` — `parseFloat` gave `NaN` and the grid silently pinned
+   to its base, so it never scaled with the viewport. `@property` makes it compute. This is the
+   one bug that would have quietly failed §5 while looking fine.
+3. **Layers draw bounded, not fullscreen.** A pass per layer at four layers was most of the frame
+   cost. Painters now return the rect they covered and the vertex shader maps the quad to it —
+   mathematically identical output, and it took the software-rasteriser frame rate up by half.
+4. **Reduced motion gets the swoosh and the icons as still images.** "Fully crisp" read as
+   "text only" in the first pass, which cleared the letter of §4 and failed its point. The still
+   hero and the icon row give that path the page's identity without a frame of motion. The
+   handover from hero to first point also had to overlap, or there was a stretch of scroll with
+   neither on screen — the blank area §4 rules out.
+5. **Canvas colour reads tokens at paint time.** `ctx.fillStyle` cannot take a `var()`, so
+   `sampler.js` resolves `--fg` / `--fg-muted` from the same custom properties the stylesheet
+   uses. Only `<meta name="theme-color">` still carries a literal, which HTML gives no way around.
+
+Known and deliberate:
+
+- **The 60fps / ≥45fps gate needs real hardware.** This container rasterises WebGL on the CPU.
+  What is asserted here instead: the scroll engine, the single loop and the DOM hold 60fps with
+  the field off, and the shader path renders without collapsing. Numbers are in `qa/report.json`.
+- **The hero's idle breath is the one clock-driven thing on the page**, so a reverse-scroll
+  comparison at beat 0 shows a mean pixel delta of ~0.03 rather than exactly zero. Every beat
+  past the breath compares bit-identical (Δ 0.000).
+- **`swell` and `lift` ship at 0.** Both are wired through the shader and the schema; the
+  canonical look does not use them.

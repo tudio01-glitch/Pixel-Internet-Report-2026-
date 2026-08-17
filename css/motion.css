@@ -1,0 +1,29 @@
+/* ————————————————————————————————————————————————
+   THE motion token file (merge plan §2.3).
+
+   Both sources hardcoded their own durations and curves — source B in GSAP
+   strings scattered through overlays.js, source A in element-scoped CSS
+   variables. Everything either of them used is converted to a token here, and
+   js/engine/easing.js mirrors this file exactly. Nothing else declares a
+   duration or a curve.
+   ———————————————————————————————————————————————— */
+:root {
+  /* curves */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);          /* design system, unchanged */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);               /* ← source A dissolve-ease-in */
+  --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1); /* the wavefront ramp (brief §3) */
+  --ease-in-out-quad: cubic-bezier(0.45, 0, 0.55, 1);  /* ← source B power2.inOut */
+
+  /* durations */
+  --dur-fast: 0.25s;   /* design system, unchanged */
+  --dur-med: 0.6s;     /* design system, unchanged */
+  --dur-slow: 0.9s;    /* absorbs source B's 0.7 / 0.8 / 0.9 GSAP durations */
+
+  /* Scales every duration on the page. 0 under reduced motion, which is what
+     turns transitions into instant state changes without a second code path. */
+  --motion-scalar: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-scalar: 0; }
+}

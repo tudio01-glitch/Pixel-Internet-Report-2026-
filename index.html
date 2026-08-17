@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>דוח האינטרנט 2026 · בזק</title>
+<meta name="description" content="איך ישראל גולשת, צופה, משחקת ועובדת — כל המספרים של השנה, בגלילה אחת.">
+<meta name="theme-color" content="#010636">
+
+<link rel="preload" href="assets/fonts/SimplerPro-Black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/SimplerPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/hero.css">
+<link rel="stylesheet" href="css/beats.css">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23010636'/%3E%3Cg fill='%236EDCFB'%3E%3Crect x='8' y='8' width='9' height='9'/%3E%3Crect x='20' y='8' width='9' height='9'/%3E%3Crect x='8' y='20' width='9' height='9'/%3E%3Crect x='20' y='20' width='9' height='9'/%3E%3Crect x='32' y='20' width='9' height='9'/%3E%3Crect x='8' y='32' width='9' height='9'/%3E%3Crect x='20' y='32' width='9' height='9'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+
+<body>
+
+<a class="skip-link" href="#summary">דילוג לרשימת הממצאים</a>
+
+<!-- The field is decorative: every word it paints exists as real text below. -->
+<canvas class="pixel-field" id="pixel-field" aria-hidden="true"></canvas>
+
+<div class="stage" id="stage">
+  <section class="hero" id="hero" aria-labelledby="hero-title">
+    <!-- Reduced motion paints no field, so the swoosh is served as a plain
+         still image instead. Crisp, motionless, and the page keeps its identity
+         rather than degrading to bare type. Hidden when the field is running. -->
+    <img class="hero__swoosh" src="assets/swoosh/streak-03.svg" alt="" aria-hidden="true">
+
+    <!-- the line break is visual only; the accessible name stays one string,
+         and it matches the two lines the field paints -->
+    <h1 class="hero__title" id="hero-title">דוח האינטרנט<br>2026</h1>
+    <p class="hero__subtitle">איך ישראל גולשת, צופה, משחקת ועובדת — כל המספרים של השנה, בגלילה אחת.</p>
+    <p class="hero__hint" id="hero-hint" aria-hidden="true">לגלול</p>
+  </section>
+
+  <!-- one card per point, built from data/findings.js, in reading order -->
+  <div class="points" id="points"></div>
+</div>
+
+<nav class="beat-nav" id="beat-nav" aria-label="ניווט בין נקודות הדוח">
+  <button class="beat-nav__step" id="beat-nav-prev" type="button" aria-label="לנקודה הקודמת">
+    <span aria-hidden="true">›</span>
+  </button>
+  <ol class="beat-nav__dots" id="beat-nav-dots"></ol>
+  <button class="beat-nav__step" id="beat-nav-next" type="button" aria-label="לנקודה הבאה">
+    <span aria-hidden="true">‹</span>
+  </button>
+</nav>
+
+<main>
+  <!-- the scroll distance the beats play out over; height set by the director -->
+  <div class="runway" id="runway" aria-hidden="true"></div>
+
+  <section class="summary" id="summary" aria-labelledby="summary-title" tabindex="-1">
+    <h2 class="summary__title" id="summary-title">כל הממצאים</h2>
+    <p class="summary__lede">עשרה מספרים שמסכמים את שנת האינטרנט בישראל.</p>
+
+    <!-- Static on purpose: the findings have to be in the initial payload.
+         Keep in sync with data/findings.js. -->
+    <ol class="summary__list">
+      <li class="summary-row" data-point="speed">
+        <p class="summary-row__stat"><bdi dir="auto">892</bdi> <span>Mbps</span></p>
+        <h3 class="summary-row__title">מהירות הגלישה הממוצעת בישראל</h3>
+        <p class="summary-row__desc">מהירות ההורדה הממוצעת בבתים בישראל יותר מהכפילה את עצמה בתוך שלוש שנים, עם קפיצה חדה במעבר לחבילות סיבים.</p>
+      </li>
+      <li class="summary-row" data-point="fiber">
+        <p class="summary-row__stat"><bdi dir="auto">87</bdi> <span>%</span></p>
+        <h3 class="summary-row__title">כיסוי סיבים אופטיים ארצי</h3>
+        <p class="summary-row__desc">פריסת הסיבים של בזק מגיעה כמעט לכל בית בישראל — 87% ממשקי הבית יכולים להתחבר לסיב אופטי כבר היום.</p>
+      </li>
+      <li class="summary-row" data-point="streaming">
+        <p class="summary-row__stat"><bdi dir="auto">4.2</bdi> <span>שעות</span></p>
+        <h3 class="summary-row__title">שעות צפייה בסטרימינג ביום</h3>
+        <p class="summary-row__desc">משק בית ישראלי ממוצע צורך 4.2 שעות של וידאו בסטרימינג מדי יום — עלייה של 18% לעומת השנה שעברה.</p>
+      </li>
+      <li class="summary-row" data-point="gaming">
+        <p class="summary-row__stat"><bdi dir="auto">31</bdi> <span>%</span></p>
+        <h3 class="summary-row__title">משחקים ברשת מדי שבוע</h3>
+        <p class="summary-row__desc">כמעט שליש מהגולשים בישראל משחקים ברשת לפחות פעם בשבוע, והשהיה (Ping) הפכה לשיקול מרכזי בבחירת ספק.</p>
+      </li>
+      <li class="summary-row" data-point="cloud">
+        <p class="summary-row__stat"><bdi dir="auto">2.6</bdi> <span>מיליון TB</span></p>
+        <h3 class="summary-row__title">קבצים שנשמרים בענן</h3>
+        <p class="summary-row__desc">נפח האחסון בענן של משתמשים פרטיים בישראל חצה את רף 2.6 מיליון טרה-בייט — פי שלושה מאשר לפני חמש שנים.</p>
+      </li>
+      <li class="summary-row" data-point="security">
+        <p class="summary-row__stat"><bdi dir="auto">68</bdi> <span>%</span></p>
+        <h3 class="summary-row__title">בתים עם הגנת סייבר פעילה</h3>
+        <p class="summary-row__desc">יותר משני שלישים ממשקי הבית מפעילים שכבת הגנה ברמת הרשת הביתית, לצד עלייה במודעות לניסיונות דיוג.</p>
+      </li>
+      <li class="summary-row" data-point="wifi">
+        <p class="summary-row__stat"><bdi dir="auto">23</bdi> <span>מכשירים</span></p>
+        <h3 class="summary-row__title">מכשירים מחוברים ל-Wi-Fi הביתי</h3>
+        <p class="summary-row__desc">הרשת הביתית הממוצעת מחזיקה 23 מכשירים מחוברים בו-זמנית — מסכים, חיישנים, רמקולים ושואבי אבק חכמים.</p>
+      </li>
+      <li class="summary-row" data-point="smarthome">
+        <p class="summary-row__stat"><bdi dir="auto">54</bdi> <span>%</span></p>
+        <h3 class="summary-row__title">משקי בית עם רכיב בית חכם</h3>
+        <p class="summary-row__desc">יותר ממחצית מהבתים בישראל כוללים לפחות רכיב בית חכם אחד, והתאורה החכמה מובילה את הרשימה.</p>
+      </li>
+      <li class="summary-row" data-point="work">
+        <p class="summary-row__stat"><bdi dir="auto">43</bdi> <span>%</span></p>
+        <h3 class="summary-row__title">עובדים במודל היברידי</h3>
+        <p class="summary-row__desc">העבודה ההיברידית התייצבה: 43% מהעובדים בישראל עובדים מהבית לפחות יומיים בשבוע, ושיחות הווידאו בשיא.</p>
+      </li>
+      <li class="summary-row" data-point="ai">
+        <p class="summary-row__stat"><bdi dir="auto">58</bdi> <span>%</span></p>
+        <h3 class="summary-row__title">שימוש יומי בכלי בינה מלאכותית</h3>
+        <p class="summary-row__desc">כלי הבינה המלאכותית נכנסו לשגרה: 58% מהגולשים משתמשים בהם מדי יום — לחיפוש, ללימודים ולעבודה.</p>
+      </li>
+    </ol>
+  </section>
+</main>
+
+<script type="module" src="js/boot.js"></script>
+</body>
+</html>

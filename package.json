@@ -1,0 +1,14 @@
+{
+  "name": "bezeq-internet-report-2026",
+  "version": "1.0.0",
+  "description": "דוח האינטרנט 2026 — one scroll engine, one rAF loop, one pixel field",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "npx http-server -p 8123 -s .",
+    "qa": "node scripts/qa.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.1"
+  }
+}

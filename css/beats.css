@@ -1,0 +1,114 @@
+/* ————————————————————————————————————————————————
+   Beats 2..N — the content points.
+
+   The card holds the upper zone of the viewport at every beat, so the eye never
+   hunts for it; the icons and the swoosh under it are what carry the movement
+   (brief §3). Only transform and opacity animate here — everything else is the
+   canvas's job.
+   ———————————————————————————————————————————————— */
+
+.points {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.point-card {
+  position: absolute;
+  inset-inline: 0;
+  top: clamp(9vh, 12vh, 15vh);
+  margin-inline: auto;
+  width: min(100% - clamp(40px, 10vw, 144px), 720px);
+  display: grid;
+  justify-items: center;
+  gap: clamp(6px, 1vh, 12px);
+  text-align: center;
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.point-card[data-on="1"] { pointer-events: auto; }
+
+.point-card__category {
+  margin: 0;
+  padding: 5px 14px;
+  border: 1px solid var(--stroke-strong);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-nav);
+  font-weight: 600;
+  color: var(--point-accent, var(--accent));
+}
+
+.point-card__stat {
+  margin: 0;
+  font-size: clamp(52px, 10vw, 112px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: var(--track-display);
+  color: var(--point-accent, var(--accent));
+}
+
+.point-card__unit {
+  font-size: 0.32em;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+
+.point-card__title {
+  margin: 0;
+  font-size: clamp(20px, 2.6vw, 34px);
+  font-weight: 700;
+  line-height: var(--lh-title);
+  letter-spacing: var(--track-title);
+  text-wrap: balance;
+}
+
+.point-card__desc {
+  margin: 0;
+  max-width: 54ch;
+  font-size: var(--fs-desc);
+  line-height: var(--lh-desc);
+  color: var(--fg-soft);
+}
+
+/* mobile: the card gives the field more of the frame, and the description is
+   the first thing to go — the number and the title carry the point */
+@media (max-width: 767px) {
+  .point-card { top: 8vh; gap: 6px; }
+  .point-card__desc { display: none; }
+}
+
+@media (min-width: 992px) {
+  .point-card { top: 13vh; }
+}
+
+/* the field paints the icons on every other path — see points.js */
+.point-card__icons { display: none; }
+
+/* ——— reduced motion: plain crossfades between beats, never a blank area ——— */
+[data-render="none"] .point-card {
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+
+[data-render="none"] .point-card__icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 48px);
+  margin-top: clamp(20px, 5vh, 56px);
+}
+
+[data-render="none"] .point-card__icons img {
+  width: clamp(64px, 12vw, 132px);
+  height: auto;
+}
+
+/* mobile drops to two icons per point (brief §5) */
+@media (max-width: 767px) {
+  [data-render="none"] .point-card__icons img:nth-child(3) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .point-card { will-change: auto; }
+}

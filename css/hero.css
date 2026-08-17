@@ -1,0 +1,111 @@
+/* ————————————————————————————————————————————————
+   Beat 0 — the load state.
+
+   The swoosh is the dominant element and the title block sits slightly ABOVE
+   vertical centre, not on it (brief §3).
+
+   When the field is painting, the DOM copy stays in the document at opacity 0:
+   it is still the accessible text and still what a crawler reads, while the
+   canvas paints the version that comes apart. Under reduced motion nothing is
+   rasterised and this DOM copy is simply shown, crisp — which is also why the
+   page can never present a blank area.
+   ———————————————————————————————————————————————— */
+
+.hero {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(14px, 2.2vh, 26px);
+  padding: 0 clamp(20px, 5vw, 72px);
+  text-align: center;
+  /* above centre — the same 42% the canvas layout uses */
+  padding-bottom: 16vh;
+  transform: var(--hero-idle, none);
+  opacity: var(--hero-opacity, 1);
+  will-change: transform;
+}
+
+.hero__title {
+  margin: 0;
+  /* the still swoosh is absolutely positioned and would otherwise paint over
+     the type; the type is the thing that has to stay readable */
+  position: relative;
+  z-index: 1;
+  max-width: 16ch;
+  font-size: clamp(46px, 9.8vw, 132px);
+  font-weight: 900;
+  line-height: var(--lh-display);
+  letter-spacing: var(--track-display);
+  text-wrap: balance;
+}
+
+.hero__subtitle {
+  margin: 0;
+  position: relative;
+  z-index: 1;
+  max-width: 46ch;
+  font-size: clamp(16px, 1.65vw, 24px);
+  font-weight: 400;
+  line-height: var(--lh-desc);
+  color: var(--fg-muted);
+}
+
+.hero__hint {
+  margin: 0;
+  position: absolute;
+  bottom: clamp(72px, 12vh, 132px);
+  font-size: var(--fs-nav);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--stroke-strong);
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+
+/* ——— the field is painting the type: keep the DOM copy for assistive tech and
+       crawlers, and let the canvas carry the pixels ——— */
+[data-render="gl"] .hero__title,
+[data-render="gl"] .hero__subtitle,
+[data-render="ladder"] .hero__title,
+[data-render="ladder"] .hero__subtitle {
+  opacity: 0;
+}
+
+/* ——— reduced motion / no field: the DOM hero IS the hero ——— */
+[data-render="none"] .hero__title,
+[data-render="none"] .hero__subtitle {
+  opacity: 1;
+}
+
+.hero--static {
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+/* ——— the still swoosh, for the paths that paint no field ——— */
+.hero__swoosh {
+  display: none;
+  position: absolute;
+  z-index: 0;
+  inset-inline: 2%;
+  top: 14%;
+  width: 96%;
+  height: 50%;
+  object-fit: contain;
+  opacity: var(--hero-opacity, 1);
+  pointer-events: none;
+}
+
+[data-render="none"] .hero__swoosh { display: block; }
+
+/* mobile: the swoosh scales down but stays dominant, so the type gives it room */
+@media (max-width: 767px) {
+  .hero { padding-bottom: 20vh; gap: 12px; }
+  .hero__title { max-width: 12ch; }
+  .hero__hint { bottom: clamp(64px, 10vh, 96px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero { transform: none; }
+  .hero__hint { transition: none; }
+}

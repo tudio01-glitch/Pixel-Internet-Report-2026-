@@ -1,0 +1,255 @@
+/* ————————————————————————————————————————————————
+   Shell · layer stack · a11y · the summary
+   RTL throughout. Reading order in the DOM is independent of the direction the
+   visuals travel (brief §7).
+
+   Breakpoints: mobile ≤767 · tablet 768–991 · laptop 992–1199 · desktop ≥1200,
+   content capped at 1600. Sizes are fluid via clamp(); the breakpoints carry
+   only the deviations the brief names.
+   ———————————————————————————————————————————————— */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  /* the beats are scroll-driven; a snap would fight the wavefront */
+  scroll-behavior: auto;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-stack);
+  font-size: var(--fs-desc);
+  line-height: var(--lh-desc);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* ——— the layer stack ———
+   canvas (decorative) → stage (real content) → nav → flowing sections */
+
+.pixel-field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  /* the field never paints its own ground — the page's navy is the ground */
+  background: transparent;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+
+.stage > * { pointer-events: auto; }
+
+/* the scroll distance the beats play out over */
+.runway {
+  height: var(--runway-h);
+  min-height: 100vh;
+}
+
+/* ——— a11y ——— */
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: -100px;
+  z-index: 50;
+  padding: 12px 20px;
+  border-radius: var(--r-pill);
+  background: var(--bp-white);
+  color: var(--bp-navy);
+  font-weight: 700;
+  text-decoration: none;
+  transition: top var(--dur-fast) var(--ease-out);
+}
+.skip-link:focus-visible { top: 16px; }
+
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--bp-sky);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+[inert] { pointer-events: none; }
+
+/* ——— beat navigation ——— */
+
+.beat-nav {
+  position: fixed;
+  z-index: 4;
+  inset-inline: 0;
+  bottom: clamp(16px, 3vh, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  opacity: 0;
+  animation: beat-nav-in var(--dur-slow) var(--ease-out) 0.6s forwards;
+}
+.is-ready .beat-nav { animation-play-state: running; }
+
+@keyframes beat-nav-in { to { opacity: 1; } }
+
+.beat-nav__step {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--stroke-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out);
+}
+.beat-nav__step:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+.beat-nav__step:disabled { opacity: 0.35; cursor: default; }
+
+.beat-nav__dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.beat-nav-dot { position: relative; display: flex; }
+
+.beat-nav-dot button {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--stroke-strong);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+.beat-nav-dot button:hover { transform: scale(1.4); }
+.beat-nav-dot button[aria-current="true"] {
+  background: var(--accent);
+  transform: scale(1.5);
+}
+
+.beat-nav-tip {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  inset-inline-start: 50%;
+  translate: 50% 0;
+  width: max-content;
+  max-width: 210px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(1, 6, 54, 0.92);
+  border: 1px solid var(--stroke);
+  font-size: var(--fs-nav);
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.beat-nav-tip b { display: block; color: var(--accent); }
+.beat-nav-dot:hover .beat-nav-tip,
+.beat-nav-dot button:focus-visible + .beat-nav-tip { opacity: 1; }
+
+/* ——— the summary: the whole report as flowing text ——— */
+
+.summary {
+  position: relative;
+  z-index: 3;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: clamp(56px, 9vh, 120px) clamp(20px, 5vw, 72px) clamp(72px, 12vh, 160px);
+  background: var(--bg);
+}
+
+.summary__title {
+  margin: 0 0 8px;
+  font-size: var(--fs-h2);
+  font-weight: 900;
+  line-height: var(--lh-title);
+  letter-spacing: var(--track-title);
+}
+
+.summary__lede {
+  margin: 0 0 clamp(28px, 5vh, 56px);
+  color: var(--fg-soft);
+  max-width: 52ch;
+}
+
+.summary__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: clamp(20px, 3vh, 34px);
+}
+
+.summary-row {
+  display: grid;
+  gap: 6px 28px;
+  padding-top: clamp(20px, 3vh, 34px);
+  border-top: 1px solid var(--stroke);
+  grid-template-columns: 1fr;
+}
+
+.summary-row__stat {
+  margin: 0;
+  font-size: clamp(30px, 4.4vw, 54px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: var(--track-display);
+  color: var(--accent);
+}
+.summary-row__stat span {
+  font-size: 0.42em;
+  font-weight: 600;
+  color: var(--fg-soft);
+}
+
+.summary-row__title {
+  margin: 0;
+  font-size: var(--fs-name);
+  font-weight: 700;
+  line-height: var(--lh-title);
+}
+
+.summary-row__desc {
+  margin: 0;
+  color: var(--fg-soft);
+  max-width: 62ch;
+}
+
+/* tablet and up: the number sits beside the text rather than above it */
+@media (min-width: 768px) {
+  .summary-row {
+    grid-template-columns: minmax(180px, 22%) 1fr;
+    align-items: start;
+  }
+  .summary-row__stat { grid-row: span 2; }
+}
+
+/* ——— reduced motion: crisp, and nothing that moves on its own ——— */
+@media (prefers-reduced-motion: reduce) {
+  .beat-nav { opacity: 1; animation: none; }
+  .skip-link { transition: none; }
+  .beat-nav__step, .beat-nav-dot button, .beat-nav-tip { transition: none; }
+}

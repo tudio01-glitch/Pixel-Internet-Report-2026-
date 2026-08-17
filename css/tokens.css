@@ -1,0 +1,120 @@
+/* ————————————————————————————————————————————————
+   Bezeq Private — design tokens (primitives → semantic)
+   דוח האינטרנט 2026 · dark navy system
+
+   Values are inherited from the design system unchanged. Motion tokens live
+   in motion.css — the single motion token file (merge plan §2.3).
+   ———————————————————————————————————————————————— */
+:root {
+  /* primitives */
+  --bp-navy: #010636;   /* 01 — page background, headline text on light */
+  --bp-blue: #056AE5;   /* 02 — Accessible / Secondary Blue: CTAs, links, active */
+  --bp-sky:  #6EDCFB;   /* 03 — accents, glow, data highlights */
+  --bp-pink: #F74A84;   /* 04 — one accent per view: hero numeral / key stat */
+  --bp-white:#FFFFFF;
+
+  /* semantic */
+  --bg: var(--bp-navy);
+  --fg: var(--bp-white);
+  --accent: var(--bp-sky);
+  --cta: var(--bp-blue);
+  --pop: var(--bp-pink);
+
+  /* strokes & surfaces.
+     --stroke is decorative (rules, dividers); interactive boundaries use
+     --stroke-strong, which clears WCAG 1.4.11 (≈4.2:1) against --bp-navy */
+  --stroke: rgba(255, 255, 255, 0.18);
+  --stroke-strong: rgba(255, 255, 255, 0.45);
+  --surface: rgba(255, 255, 255, 0.05);
+  --header-bg: rgba(1, 6, 54, 0.5);
+
+  /* secondary copy. Named because the field paints type into a canvas, where a
+     var() cannot be used directly — js/pixel/sampler.js reads these tokens at
+     paint time so the buffer and the DOM stay the same colour. */
+  --fg-muted: rgba(255, 255, 255, 0.78);
+  --fg-soft: rgba(255, 255, 255, 0.70);
+
+  /* radius language */
+  --r-pill: 100px;
+  --r-card: 20px;
+
+  /* type scale */
+  --font-stack: 'SimplerPro', Arial, sans-serif;
+  --fs-display: clamp(52px, 14vw, 120px);
+  --fs-h2: clamp(26px, 4vw, 44px);
+  --fs-name: 18px;
+  --fs-desc: 16px;
+  --fs-nav: 14px;
+  /* Hebrew has no ascender/descender sprawl to pay for, and the display faces
+     here are heavy — loose leading and default tracking read as gaps. */
+  --lh-desc: 1.3;
+  --lh-display: 0.92;
+  --lh-title: 1.12;
+  --track-display: -0.02em;
+  --track-title: -0.01em;
+
+  /* layout */
+  --header-h: 96px;
+  --runway-h: 0px;  /* set by engine/scroll-director.js from the beat plan */
+
+  /* ——— pixel field ———
+     The lattice and the settle. Physics values are the swoosh-stream study's,
+     carried through source A and A′ unchanged (merge plan §3.1).
+
+     --pixel-cell-size is REGISTERED below, so getComputedStyle resolves the
+     clamp() to a real length. Unregistered custom properties hand back the
+     literal "clamp(...)" string, which parses to NaN and silently pins the
+     lattice to its base — the grid then stops scaling with the viewport. */
+  --pixel-cell-size: clamp(6px, 0.62vw, 10px);
+  --pixel-cell-gutter: 1px;
+  --pixel-alpha-min: 26;
+  --pixel-field-opacity: 0.85;
+  --pixel-wave-band: 0.18;
+  --pixel-settle-spring: 0.055;
+  --pixel-settle-friction: 0.86;
+  --pixel-settle-stagger: 0.42;
+  --pixel-scatter: 2.1;
+  --pixel-gravity: 0.3;
+
+  /* icon motion — carried from source B's overlay windows (merge plan §3.2) */
+  --icon-emerge: 44px;
+  --icon-depart: 34px;
+}
+
+/* The lattice pitch has to COMPUTE, not just carry a string — see above.
+   Declared after :root so the initial-value never overrides the real one. */
+@property --pixel-cell-size {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 8px;
+}
+
+/* ——— SimplerPro — the single corporate typeface ———
+   The Hebrew cut carries the Latin glyphs needed for product/tech names, so the
+   entire UI runs on one family. Weights: Light 300 · Regular 400 · Semibold 600
+   · Bold 700 · Black 900. */
+@font-face {
+  font-family: 'SimplerPro';
+  src: url('../assets/fonts/SimplerPro-Light.woff2') format('woff2');
+  font-weight: 300; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'SimplerPro';
+  src: url('../assets/fonts/SimplerPro-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'SimplerPro';
+  src: url('../assets/fonts/SimplerPro-Semibold.woff2') format('woff2');
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'SimplerPro';
+  src: url('../assets/fonts/SimplerPro-Bold.woff2') format('woff2');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'SimplerPro';
+  src: url('../assets/fonts/SimplerPro-Black.woff2') format('woff2');
+  font-weight: 900; font-style: normal; font-display: swap;
+}
