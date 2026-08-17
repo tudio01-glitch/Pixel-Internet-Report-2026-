@@ -14,7 +14,7 @@ projects were located on the account and attached to the session:
 | **A** · pixel field artifact | `tudio01-glitch/from-swoosh-to-pixels` | `/workspace/from-swoosh-to-pixels` | read ✓ |
 | **A′** · packaged form of the same engine | `tudio01-glitch/internet-report-2026` → `swoosh-pixel/` | `/workspace/internet-report-2026` | read ✓ |
 | **B** · internet report vertical | `tudio01-glitch/internet-report-2026` | `/workspace/internet-report-2026` | read ✓ |
-| **C** · swoosh asset | *not supplied* | — | **blocked — see §5.3** |
+| **C** · swoosh asset | supplied as a bundled Claude Design page | `assets/swoosh/` (50 SVGs) | **landed ✓ — see §1.4** |
 
 A fourth repo, `tudio01-glitch/-Internet-Report-2026-2-`, exists but is **empty** — no commits. Ignored.
 
@@ -76,6 +76,55 @@ from the package**.
 | `assets/swoosh.svg` | 1416×620, 564 **stroked** paths — "canonical instance of the swoosh **tube** language" | **No** — belongs to the excluded tube (§5.3) |
 | `scripts/*` | Model/fallback/lab generators, Playwright QA shots | Only `qa-shots.mjs` survives, retargeted at the new beats |
 
+### 1.4 Source C — the swoosh library (supplied)
+
+A bundled Claude Design page, 4.4 MB, unpacked to 55 assets. **Everything in it is now in the repo.**
+
+**50 swoosh SVGs → `assets/swoosh/`,** in four silhouette families, with the library's own guidance:
+
+| Family | Count | Sizes | Intended for |
+|---|---|---|---|
+| `streak-01…15` | 15 | up to 1440×299 | long horizontal strokes — hero banners, section dividers |
+| `brush-01…24` | 24 | ~340–825 wide | medium horizontal — accents beside headlines |
+| `curl-01…08` | 8 | ~264–558 | balanced curved — badges, spot accents |
+| `wave-01…03` | 3 | tall, e.g. 342×400 | tall vertical — side rails, narrow columns |
+
+**Five SimplerPro weights → `assets/fonts/`** — Light 300, Regular 400, Semibold 600, Bold 700,
+Black 900, as woff2 (~15 KB each). This closes the gap flagged in the first draft: `tokens.css`
+already carries the `@font-face` block commented out, awaiting exactly these files. Heebo is no
+longer needed as a stand-in, and text pixelation can be tuned against the real corporate face.
+
+Three structural facts about the artwork, all of which matter to the engine:
+
+1. **Each swoosh is a dense field of overlapping filled circles** — 200 to 2000 `<path>` elements,
+   each one a circle, painted along the stroke. The library describes itself as "a hand-painted
+   brushstroke rendered as a dense navy→blue circle gradient". The hero glyph is therefore *already*
+   a field of discrete round dots, which is the page's concept stated in the asset itself. It also
+   means A′'s `tile: 'circle'` is not a stylistic choice here — it is the source art's own vocabulary.
+2. **The palette is a ramp between two existing tokens.** ~150 distinct hex values appear across the
+   50 files, and they interpolate between `#056AE5` — exactly `--bp-blue` — and `#6EDCFB` — exactly
+   `--bp-sky`. No new colour is introduced anywhere, and since the engine samples colour from the art
+   rather than inventing it (A′ invariant 4), none can be. The library's own rule is
+   "never recolor — the built-in gradient is the brand asset".
+3. **15 of the 50 carry a dead `<rect>`.** Its fill points at a `<pattern>` whose `<image>` has no
+   `href` — the export dropped the raster payload, so the rect renders empty. The brushstroke itself
+   is unaffected (verified by rendering all 50). The `<rect>` and its `<defs>` are stripped on ingest.
+   The texture that rect once carried is not recoverable from this file; flagging it in case it was
+   meant to be part of the look.
+
+Note: `curl-01` is 558×497 with 303 paths — byte-for-byte the silhouette of
+`from-swoosh-to-pixels/swoosh.svg`. Source A's prototype was built on a member of this library,
+which is a useful consistency check: the engine is already tuned against this artwork.
+
+**Proposed assignment** (override freely — this is a selection from a library, not a constraint):
+
+| Role | Variant | Why |
+|---|---|---|
+| Beat 0 hero | **`streak-03`** (1316×271) | one confident full-width sweep; its darkest, densest mass sits at the **top-right** — the corner the wavefront starts from and the corner Hebrew reading starts from, so the dissolve begins where the stroke is heaviest |
+| Hero alternate | `streak-01` (1440×299) | the widest; lighter, more open S-curve |
+| Beats 2..N | `brush-*` / `curl-*`, rotating | the library's own "accents beside headlines" role; one per content point |
+| Mobile | same variant, scaled | §5 says the swoosh scales down but stays dominant. `wave-*` is the library's narrow-column family and is available, but swapping silhouette per breakpoint is a deviation the brief does not list |
+
 ---
 
 ## 2 · Merge plan
@@ -97,10 +146,25 @@ One listener → one damped progress → one director → pure-function systems,
    rAF (×1) ─────────────────────────┼───────────────────────────
    frame-loop.js                     │
      ├── pixel-field   pixelAmount(el) = f(waveFront, el.anchor)
+     │     ├── layer 0 · hero   swoosh + H1 + subtitle
+     │     └── layer 1 · icons  composited ABOVE layer 0
      ├── icon-system   iconState(icon) = f(beatIndex, localProgress)
      ├── camera-pan    cameraPan()     = f(travelDirection, localProgress)
      └── hero-idle     f(progress) only — no wall clock
 ```
+
+**Two layers, one wavefront.** Icons pixelate (decision 4) but must never be covered by the
+swoosh's cells (§3). Both hold if the field renders in two passes against the *same* `waveFront`:
+layer 0 (swoosh + text) first, layer 1 (icons) over it. One shader, one uniform set, two draws —
+the icons are pixels of their own rather than a separate effect, and nothing from layer 0 can
+overlap them.
+
+**The wavefront is normalised in viewport space, not per art box.** Source A normalised the
+diagonal against the art's own width and height (`AW`/`AH` at `swoosh-pixels.html:786`), which is
+correct for one lone glyph and wrong here: the brief calls for "one continuous field, not two
+separate effects" across swoosh, text and icons. Each cell takes its diagonal coordinate from its
+position on the **stage**, so a single front sweeps all three. This is a real change from A and is
+what makes the swoosh and the glyphs share one edge.
 
 ```
 index.html                  RTL shell · real reading order · no canvas content
@@ -290,7 +354,8 @@ durations 0.7/0.8/0.9 currently hardcoded in `overlays.js`).
 | `waveBandWidth` | 0.18 | A `reveal-window` 0.30, retuned |
 | `displacementStrength` | 1.0 | A `gravity` 0.3 + `scatter` 2.1 |
 | `beatCount` | 12 (beat 0 + beat 1 + 10 points) | B — 10 findings |
-| `iconsPerPoint` | 3 desktop / 2 mobile | brief §3 / §5 — **B ships 1 (see §5.2)** |
+| `iconsPerPoint` | 3 desktop / 2 mobile | brief §3 / §5 — drawn from B's 10-icon set (§5.2) |
+| `heroSwoosh` | `streak-03` | C — selection from the 50-variant library (§1.4) |
 
 Persistence is Keystone bake-in: every prop saves per breakpoint, as-is.
 
@@ -306,12 +371,19 @@ Persistence is Keystone bake-in: every prop saves per breakpoint, as-is.
 | Top-right → bottom-left at every breakpoint | §2.1 — A's corner-anchored radial front |
 | B contributes choreography + icons only | §1.3 — `scene.js`, `gradient-wave.js`, `swoosh/` all deleted |
 | Reduced-motion / saveData / no-WebGL paths | `boot.js` (from B's `pickMode`) + `renderer-ladder.js` |
-| All values map to existing tokens | §3 — 3 socket hex values dropped; `--swoosh-pixels-bg` already `--bp-navy` |
+| All values map to existing tokens | §3 — 3 socket hex values dropped; `--swoosh-pixels-bg` already `--bp-navy`. The swoosh palette introduces no new colour: it ramps between `--bp-blue` and `--bp-sky` and the engine samples rather than invents (§1.4) |
 | 60fps desktop / ≥45fps mobile; cleanup verified | one loop + one listener, each with a declared owner; `qa-shots.mjs` retargeted |
 
 ---
 
-## 5 · Conflicts that need a decision before code
+## 5 · Decisions — all four resolved
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | A's collapse physics is not a pure function of progress | **Heap, bounce and socket dropped.** Closed-form displacement — §5.1 |
+| 2 | Icons: brief wants 2–3 per point, B ships 1 | **Reuse the existing 10**, prepared so they pixelate cleanly — §5.2 |
+| 3 | Source C not supplied | **The supplied swoosh library is source C. The tube is not used** — §1.4, §5.3 |
+| 4 | Do icons pixelate? | **Yes** — they are part of the pixel field, as their own layer — §5.2 |
 
 ### 5.1 A's collapse physics is not a pure function of progress — and §2 forbids that
 
@@ -343,42 +415,39 @@ form as `displace(cell, waveFront) → (dx, dy)`:
   ending, which this brief does not have.
 
 Net: the stagger, the scatter, the gravity arc and the spring/friction settle all survive.
-The heap, the bounce, the socket and the recall animation do not.
+The heap, the bounce, the socket and the recall animation do not. **Decided: dropped.**
 
-**Confirm:** dropping the bounce + heap + socket is acceptable.
+### 5.2 Icons — the existing 10, pixelated
 
-### 5.2 Icons: the brief wants 2–3 per point; source B ships exactly 1
+**Decided: reuse the 10 icons already in source B, and pixelate them.** They are 512×512 webp with
+a real alpha channel (verified: all ten are `VP8X`, `alpha=true`), which is what the sampler needs —
+it thresholds on source alpha via `alphaMin`, and 512² gives 1.6–2.8 source pixels per screen pixel
+at the display sizes these will run at (~180–320 px). No re-authoring required.
 
-`data/findings.js:13` states it as a design requirement — *"One large icon per point (design
-requirement: exactly one)"* — and `scene.js:227` implements it. The set is **10 raster `.webp`
-files** (~30 KB each), used as three.js textures. The brief asks for 2–3 per point across ~10
-points, i.e. 20–30 slots.
+What "built so they pixelate well" means concretely:
 
-Three ways forward:
+- **Sampled at display size, not at 512².** The icon is drawn into the layer-1 buffer at its final
+  on-screen box before sampling, exactly as A′'s sampler already does (`sample()` fits the art into
+  the box, centred, never cropped). Sampling the 512² source directly would produce a lattice far
+  finer than the swoosh's and the two would not read as one field.
+- **One lattice pitch for the whole stage.** Icons take the same `cell` as the swoosh and the text,
+  so the mosaic is continuous across all three. This is what stops icons from reading as a
+  separately-pixelated sticker.
+- **`alphaMin` tuned once against the icon set.** The swoosh's circles have hard edges; the icons
+  have soft antialiased ones. A threshold set only against the swoosh will fray icon silhouettes by
+  half a cell. Threshold gets a QA pass over all ten.
+- **Icons stay above layer 0** (§2.1), so §3's "cells never overlap the icons" still holds.
 
-- **(a) Reuse across points** — pair each finding's primary icon with 1–2 thematically adjacent
-  ones from the same 10. No new assets, some repetition across the page. *Recommended.*
-- **(b) Expand the set** to ~24 icons in the same style. Needs design.
-- **(c) Keep one per point**, overriding the brief's §3.
+`iconsPerPoint` is met by pairing each finding's primary icon with 1–2 thematically adjacent ones
+from the same ten; 3 on desktop, 2 on mobile.
 
-Also: with three.js gone the icons become DOM `<img>` elements above the pixel canvas — which is
-what §3 requires anyway ("icons render above the pixel field"). They stay raster; that is fine
-above the canvas, but they cannot be fed into the pixel sampler (it needs vector alpha), so icons
-are never pixelated. **Confirm that is intended** — the brief pixelates the swoosh and the text,
-and lists icons only as "entering with the direction of travel".
+### 5.3 Source C — the swoosh library; the tube is not used
 
-### 5.3 Source C was not supplied
-
-Two candidates exist and they are not interchangeable:
-
-- `from-swoosh-to-pixels/swoosh.svg` — **558×497, 303 filled paths, `#000639`.**
-- `internet-report-2026/assets/swoosh.svg` — 1416×620, 564 **stroked** paths, titled
-  *"canonical instance of the swoosh tube language"* — i.e. it belongs to B's leading swoosh,
-  which the brief explicitly excludes.
-
-**Proposal: use A's filled `swoosh.svg` until C arrives.** Beyond the exclusion, it is the
-technically correct one: the sampler thresholds on source alpha (`alphaMin`), and hairline strokes
-sample as a sparse, broken lattice. Filled paths are what the engine was built against.
+**Decided.** The 50-SVG library supplied as a bundled page is source C, inventoried in §1.4 and
+landed in `assets/swoosh/`. B's `assets/swoosh.svg` — the tube glyph — is not used, consistent with
+the brief's exclusion of B's leading swoosh, and `swoosh/` (all 12 modules) stays on the delete
+list. The library is also the technically correct choice: it is filled circles, and the sampler
+thresholds on alpha, so hairline strokes would have sampled as a broken lattice.
 
 ### 5.4 Smaller items
 
@@ -390,9 +459,9 @@ sample as a sparse, broken lattice. Filled paths are what the engine was built a
   §2 says every visual system is a function of `progress`. Proposal: pointer-driven parallax and
   breathing stay on the clock (they are not scroll-state and reverse trivially); **everything
   keyed to a beat is progress-driven.** Flagging the boundary rather than assuming it.
-- **SimplerPro is not in either repo.** `tokens.css:62-77` has the `@font-face` block ready and
-  commented out, awaiting `SimplerPro-{Regular,Bold,Black}.woff2`. Heebo variable stands in.
-  Text pixelation quality depends on the real face — worth landing before final tuning.
+- **SimplerPro has landed.** Five weights recovered from the supplied bundle into `assets/fonts/`.
+  `tokens.css:62-77` gets uncommented and extended to Light 300 / Semibold 600; Heebo is dropped
+  from the stack and its two woff2 files leave the build with the `.ttf` pair.
 - **`beatCount` = 12** by default (beat 0 + beat 1 + 10 content points), from B's 10 findings.
 
 ---
