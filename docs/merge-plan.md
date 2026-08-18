@@ -505,7 +505,22 @@ Five things the build settled that the plan could not:
   the cursor, which buys the same weight for one lerp a frame. The ladder path cannot
   displace per cell, so there the cursor coarsens the mosaic under it instead — one
   extra clipped draw, and the material still visibly answers the pointer.
-- **The lattice is finer** — `clamp(3.5px, 0.4vw, 6px)`, down from `clamp(6px, 0.62vw, 10px)`.
+- **The lattice is finer twice over** — now `clamp(2.4px, 0.28vw, 4.2px)`, from
+  `clamp(6px, 0.62vw, 10px)` originally.
+- **The points paint their display type into the field.** They had only a swoosh
+  layer and an icon layer; the headline and the stat lived in the DOM and were the
+  one crisp thing left standing on a mosaic stage. They are rasterised now, on the
+  same front, with the DOM card keeping the real text for reading order. Small type —
+  the category and the description — stays DOM-only and is only on screen near the
+  lock: at 12px a 4px lattice leaves about three cells per x-height, which is noise
+  rather than mosaic.
+- **The transition is nearly twice as long** — `travel` 0.62vh → 1.05vh. The stretch
+  where a point is fully mosaic went past in about a tenth of a viewport, which reads
+  as a flicker rather than an effect. The runway is ~21 viewport heights now.
+- **Type gets a tighter alpha window than the picture** (leaves by `|delta| 0.50`,
+  arrives from `−0.50`). Both points share one anchor for their headline, so a wide
+  cross-fade stacked two sets of glyphs on the same lines. The swoosh and the icons
+  still cross-dissolve — that is what carries the transition.
 - **Point swooshes carry twice the area**, anchored lower so the card's band stays clear.
 - **A point's front now completes while it is still opaque.** It ran to `|delta| 0.92`
   while the fade started at `0.5`, so a point was already invisible by the time it

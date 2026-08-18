@@ -184,9 +184,10 @@ export function pointWaveFront(delta, band) {
   /* The front has to COMPLETE while the point is still fully opaque. It used to
      run out to 0.92 while the fade started at 0.5, so a point was already
      invisible by the time it finished coming apart and the pixelation was never
-     actually seen. Finishing by 0.42 leaves the whole 0.42 → 0.88 stretch to
-     hold fully pixelated and fade. */
-  return range(Math.abs(delta), 0.04, 0.42) * (1 + band);
+     actually seen. Finishing by 0.30 leaves 0.30 → 0.60 fully mosaic at full
+     opacity before the fade starts at all — with the longer travel that is
+     about a third of a viewport of scroll on each side of a transition. */
+  return range(Math.abs(delta), 0.03, 0.30) * (1 + band);
 }
 
 /** Is this point close enough to the stage to be worth drawing at all? */

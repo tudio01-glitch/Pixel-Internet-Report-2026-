@@ -15,8 +15,12 @@ import { clamp01, easeInOutQuad } from './easing.js';
 
 /** Phase lengths in viewport heights. */
 const SPAN = {
-  hold: { load: 0.9, dissolve: 1.5, point: 0.55 },
-  travel: 0.62,   // ← source B TRAVEL
+  hold: { load: 0.9, dissolve: 1.5, point: 0.6 },
+  /* ← source B TRAVEL was 0.62. Nearly doubled: the transition is where the
+     material comes apart, and at 0.62vh the fully-mosaic stretch went past in
+     about a tenth of a viewport — too fast to read as anything but a flicker.
+     This is the beat the page is named for, so it gets the scroll distance. */
+  travel: 1.05,
 };
 
 /** One stride, in viewport widths. ← source B STRIDE_VW */

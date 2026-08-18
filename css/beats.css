@@ -112,3 +112,21 @@
 @media (prefers-reduced-motion: reduce) {
   .point-card { will-change: auto; }
 }
+
+/* ——— the field is painting the point's display type: keep the DOM copy for
+       reading order and assistive tech, and let the canvas carry the pixels.
+       Same contract as the hero. The description stays visible — it is too
+       small to survive a 4px lattice as anything but mush, so it fades on its
+       own instead of being rasterised. ——— */
+[data-render="gl"] .point-card__stat,
+[data-render="gl"] .point-card__title,
+[data-render="ladder"] .point-card__stat,
+[data-render="ladder"] .point-card__title {
+  opacity: 0;
+}
+
+/* reduced motion / no field: the DOM card IS the point */
+[data-render="none"] .point-card__stat,
+[data-render="none"] .point-card__title {
+  opacity: 1;
+}

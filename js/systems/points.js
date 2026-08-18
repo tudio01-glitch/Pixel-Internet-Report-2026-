@@ -14,7 +14,10 @@
  * than two points on stage, so two buffers is the whole cost.
  */
 
-import { loadArt, drawFitted, drawCovering, union, assetUrl } from '../pixel/sampler.js';
+import {
+  loadArt, drawFitted, drawCovering, union, assetUrl,
+  drawLines, measureLine, token,
+} from '../pixel/sampler.js';
 import { pointWaveFront, pointIsNear } from '../engine/scroll-director.js';
 import { compositionFor, moveInto, moveOutOf } from '../engine/beats.js';
 import { clamp01, range, easeOut, lerp } from '../engine/easing.js';
@@ -125,6 +128,55 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
     return union(...drawn);
   };
 
+  /**
+   * The type layer.
+   *
+   * The point's display copy is rasterised into the field for the same reason
+   * the hero's is: the brief takes the swoosh, the icons AND the words apart on
+   * one front, and type that stayed in the DOM would be the one crisp thing on
+   * a mosaic stage. The DOM card keeps the real text for reading order and
+   * assistive tech; the stylesheet hides its display rows wherever the field is
+   * actually painting.
+   *
+   * The description stays DOM-only. At its size a 4px lattice leaves about four
+   * cells per x-height, which is mush rather than mosaic — it fades out early in
+   * the transition instead, so the plateau shows display type coming apart with
+   * nothing crisp left beside it.
+   */
+  const paintTextFor = (i) => (ctx, w, h) => {
+    const f = findings[i];
+    const cx = w / 2;
+    const top = h * (window.innerWidth < 768 ? 0.115 : 0.15);
+
+    /* Only DISPLAY type is pixel material. The category and the description
+       are small enough that a 4px lattice leaves about three cells per
+       x-height — noise rather than mosaic — so they stay in the DOM and are
+       only on screen close to the lock, where everything is crisp anyway. */
+    const catSize = Math.max(11, Math.min(14, w * 0.011));
+
+    // stat and unit share a baseline, so they are drawn as one run
+    let statSize = Math.min(h * 0.115, w * 0.1);
+    const statLine = `${f.stat} ${f.unit}`;
+    const measured = measureLine(ctx, statLine, statSize, 900);
+    if (measured > w * 0.86) statSize *= (w * 0.86) / measured;
+    const statY = top + catSize * 2.6 + statSize * 0.82;
+    drawLines(ctx, [statLine], {
+      x: cx, y: statY, size: statSize, weight: 900,
+      colour: token(`--bp-${f.color}`), track: statSize * -0.02,
+    });
+
+    let titleSize = Math.min(h * 0.042, w * 0.032);
+    const tm = measureLine(ctx, f.title, titleSize, 700);
+    if (tm > w * 0.86) titleSize *= (w * 0.86) / tm;
+    const titleY = statY + titleSize * 1.9;
+    drawLines(ctx, [f.title], {
+      x: cx, y: titleY, size: titleSize, weight: 700,
+      colour: token('--fg'), track: titleSize * -0.01,
+    });
+
+    return { x: w * 0.05, y: top - catSize, w: w * 0.9, h: (titleY + titleSize * 0.4) - (top - catSize) };
+  };
+
   /* — which point holds which slot. Parity keeps a transition's two points in
        different buffers without a pool or a lookup: a transition never has more
        than two points on stage, and neighbours always differ in parity. — */
@@ -137,6 +189,7 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
     slotKeys[slot] = key;
     field.setLayer(`point-swoosh-${slot}`, paintSwooshFor(i), `sw-${key}`);
     field.setLayer(`point-icons-${slot}`, paintIconsFor(i), `ic-${key}`);
+    field.setLayer(`point-text-${slot}`, paintTextFor(i), `tx-${key}`);
     return slot;
   }
 
@@ -147,6 +200,9 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
     field.layer('point-swoosh-1');
     field.layer('point-icons-0');
     field.layer('point-icons-1');
+    // type last, so it composites above both — legibility wins the stacking
+    field.layer('point-text-0');
+    field.layer('point-text-1');
   }
 
   const onResize = () => {
@@ -165,6 +221,7 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
       const out = [];
       const swooshes = [];
       const icons = [];
+      const texts = [];
 
       findings.forEach((f, i) => {
         const delta = state.beatPosition - beatOfPoint(i);
@@ -172,9 +229,13 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
 
         /* — the DOM card — */
         const card = cards[i];
+        /* The card's remaining visible row is the description — everything
+           above it is painted into the field now. It clears the stage by the
+           time the front completes, so the fully-mosaic plateau has no crisp
+           body text sitting on top of it. */
         const vis = near ? Math.min(
-          easeOut(range(delta, -1 + ARRIVE_AT, -0.02)),   // arriving
-          1 - range(delta, 0.02, 0.62),                    // leaving
+          easeOut(range(delta, -0.17, -0.02)),   // arriving
+          1 - range(delta, 0.02, 0.17),          // leaving
         ) : 0;
         const live = vis > 0.15;
         if (card.dataset.on !== (live ? '1' : '0')) {
@@ -206,7 +267,12 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
         /* A point is on stage only for its own transition. Holding it wider
            would put the first point behind the hero while the hero is still
            dissolving, and beat 1 belongs to the hero alone. */
-        const alpha = clamp01(1 - range(Math.abs(delta), 0.5, 0.88));
+        /* The front finishes well before the fade begins, so there is a real
+           stretch of scroll where the point is fully mosaic AND fully opaque.
+           When the two overlapped, a point was already going transparent while
+           it was still coming apart and the pixelation was never actually
+           watched — it existed only as a flash. */
+        const alpha = clamp01(1 - range(Math.abs(delta), 0.60, 0.94));
         const displacement = lerp(0.55, 1.15, clamp01(Math.abs(delta)));
 
         swooshes.push({ name: `point-swoosh-${slot}`, front, direction, displacement, alpha });
@@ -219,10 +285,25 @@ export function createPoints({ field, director, findings, reduced, iconsPerPoint
           displacement: displacement * 0.8,
           alpha,
         });
+        texts.push({
+          name: `point-text-${slot}`,
+          // the words go last, as they do in the hero: the reader keeps them a
+          // moment longer than the picture around them
+          front: Math.max(0, front - state.band * 0.9),
+          direction,
+          displacement: displacement * 0.62,
+          /* Type gets a TIGHTER window than the picture. Both points share one
+             anchor for their headline, so a wide cross-fade would stack two
+             sets of glyphs on the same lines. Leaving by 0.50 and arriving from
+             −0.50 means the outgoing headline is gone exactly as the incoming
+             one appears — the swoosh and the icons still cross-dissolve, which
+             is what carries the transition. */
+          alpha: clamp01(1 - range(Math.abs(delta), 0.32, 0.50)),
+        });
       });
 
-      // swooshes first, icons last: draw order IS stacking order
-      out.push(...swooshes, ...icons);
+      // swooshes, then icons, then type: draw order IS stacking order
+      out.push(...swooshes, ...icons, ...texts);
       return out;
     },
 
